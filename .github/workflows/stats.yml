@@ -1,0 +1,28 @@
+name: Update stats card
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node .github/stats/update.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save if the numbers changed
+        run: |
+          git add stats.svg .github/stats/data.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update stats card"
+          git pull --rebase
+          git push
